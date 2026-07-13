@@ -1,0 +1,311 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>TsvakaDen</title>
+
+        <!-- Favicon / app icons -->
+        <link rel="icon" href="{% static 'favicon.ico' %}" sizes="any">
+        <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/icons/favicon-32.png' %}">
+        <link rel="icon" type="image/png" sizes="16x16" href="{% static 'img/icons/favicon-16.png' %}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/icons/apple-touch-icon.png' %}">
+        <link rel="manifest" href="{% static 'manifest.json' %}">
+        <meta name="theme-color" content="#3EA6FF">
+
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+        <link href="{% static 'css/style.css' %}" rel="stylesheet">
+        <style>
+            .notification-badge {
+                position: absolute;
+                top: -5px;
+                right: -5px;
+                background: #dc3545;
+                color: white;
+                border-radius: 50%;
+                width: 18px;
+                height: 18px;
+                font-size: 0.7rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+            }
+            
+            /* Pulse animation for new notifications */
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.1); }
+                100% { transform: scale(1); }
+            }
+            
+            .badge-sm {
+                font-size: 0.6em;
+                padding: 0.2em 0.4em;
+            }
+            
+            /* Smooth dropdown animations */
+            .dropdown-menu {
+                animation: fadeIn 0.2s ease-in-out;
+            }
+            
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(-10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            
+            /* Notification dropdown specific styles */
+            .notification-dropdown {
+                min-width: 320px;
+                max-height: 400px;
+                overflow-y: auto;
+            }
+            
+            .notification-item {
+                transition: background-color 0.2s ease;
+            }
+            
+            .notification-item:hover {
+                background-color: #f8f9fa;
+            }
+        </style>
+    </head>
+    <body class='d-flex flex-column min-vh-100'>
+        <nav class='navbar navbar-expand-lg navbar-light bg-white shadow-sm'>
+            <div class='container'>
+                <a class='navbar-brand fw-bold' href='/'>TsvakaDen</a>
+                <button class='navbar-toggler' type='button' data-bs-toggle='collapse' data-bs-target='#navMenu'>
+                    <span class='navbar-toggler-icon'></span>
+                </button>
+                <div class='collapse navbar-collapse' id='navMenu'>
+                    <ul class='navbar-nav ms-auto align-items-center'>
+                        <li class='nav-item'><a class='nav-link' href='/'>Home</a></li>
+                        <li class='nav-item'><a class='nav-link' href='/about/'>About</a></li>
+                        
+                        {% if user.is_authenticated %}
+                            <!-- Watchlist Link for Students -->
+                            {% if user.profile.role == 'student' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'properties:watchlist' %}">
+                                    <i class="bi bi-bookmark"></i> Watchlist
+                                </a>
+                            </li>
+                            {% endif %}
+                            
+                            <li class='nav-item'><a class='nav-link' href="{% url 'dashboard:home' %}">Dashboard</a></li>
+                            <li class='nav-item'><a class='nav-link' href='{% url "properties:list" %}'>Properties</a></li>
+
+                            <!-- Smart Notification Bell for Students -->
+                            {% load notification_tags %}  <!-- Load the template tags -->
+
+                            <!-- Smart Notification Bell for Students -->
+                            {% if user.is_authenticated and user.profile.role == 'student' %}
+                            {% with all_notifications=user.profile.notifications.all %}
+                            {% with unread_count=all_notifications|unread_count %}  <!-- Use the filter -->
+                            <li class="nav-item dropdown">
+                                <a class="nav-link position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-bell"></i>
+                                    {% if unread_count > 0 %}
+                                    <span id="notificationBadge" class="notification-badge">{{ unread_count }}</span>
+                                    {% else %}
+                                    <span id="notificationBadge" class="notification-badge" style="display: none;">0</span>
+                                    {% endif %}
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown">
+                                    <li class="dropdown-header d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold">Notifications</span>
+                                        {% if unread_count > 0 %}
+                                        <span class="badge bg-primary badge-sm">{{ unread_count }} new</span>
+                                        {% endif %}
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    
+                                    {% with recent_notifications=all_notifications|slice:":5" %}
+                                        {% if recent_notifications %}
+                                            {% for notification in recent_notifications %}
+                                            <li class="notification-item">
+                                                <a class="dropdown-item d-flex align-items-start py-2 {% if not notification.is_read %}bg-light{% endif %}" 
+                                                   href="{% if not notification.is_read %}{% url 'properties:mark_notification_read' notification.id %}{% else %}{% url 'properties:notifications' %}{% endif %}">
+                                                    <div class="flex-shrink-0 me-2">
+                                                        {% if notification.notification_type == 'assigned' %}
+                                                            <i class="bi bi-check-circle-fill text-success"></i>
+                                                        {% elif notification.notification_type == 'unassigned' %}
+                                                            <i class="bi bi-x-circle-fill text-warning"></i>
+                                                        {% elif notification.notification_type == 'room_available' %}
+                                                            <i class="bi bi-house-door-fill text-info"></i>
+                                                        {% else %}
+                                                            <i class="bi bi-info-circle-fill text-secondary"></i>
+                                                        {% endif %}
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <div class="d-flex justify-content-between align-items-start">
+                                                            <h6 class="mb-0 small {% if not notification.is_read %}fw-bold{% endif %}">
+                                                                {{ notification.title }}
+                                                            </h6>
+                                                            {% if not notification.is_read %}
+                                                            <span class="badge bg-primary badge-sm ms-2">New</span>
+                                                            {% endif %}
+                                                        </div>
+                                                        <p class="mb-0 text-muted small">{{ notification.message }}</p>
+                                                        <small class="text-muted">{{ notification.created_at|timesince }} ago</small>
+                                                    </div>
+                                                </a>
+                                            </li>
+                                            {% if not forloop.last %}
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            {% endif %}
+                                            {% endfor %}
+                                        {% else %}
+                                            <li>
+                                                <div class="px-3 py-3 text-center text-muted">
+                                                    <i class="bi bi-bell-slash fs-4 mb-2 d-block"></i>
+                                                    <small>No notifications yet</small>
+                                                </div>
+                                            </li>
+                                        {% endif %}
+                                    {% endwith %}
+                                    
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li>
+                                        <div class="d-grid px-2">
+                                            <a class="dropdown-item text-center btn btn-outline-primary btn-sm" href="{% url 'properties:notifications' %}">
+                                                <i class="bi bi-list me-1"></i> View All Notifications
+                                            </a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </li>
+                            {% endwith %}
+                            {% endwith %}
+                            {% endif %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'properties:messages_inbox' %}">
+                                    <i class="bi bi-chat-dots me-1"></i> Messages
+                                    {% if unread_messages_count > 0 %}
+                                    <span class="badge bg-danger rounded-pill">{{ unread_messages_count }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+
+                            <!-- User Dropdown -->
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-person me-1"></i> {{ user.username }}
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li class="dropdown-header">
+                                        <small>Signed in as</small><br>
+                                        <strong>{{ user.get_full_name|default:user.username }}</strong>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="{% url 'dashboard:home' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+                                    {% if user.profile.role == 'student' %}
+                                    <li><a class="dropdown-item" href="{% url 'properties:watchlist' %}"><i class="bi bi-bookmark me-2"></i>My Watchlist</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'properties:notifications' %}"><i class="bi bi-bell me-2"></i>Notifications</a></li>
+                                    {% endif %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                                </ul>
+                            </li>
+                        {% else %}
+                            <!-- Login for Unauthenticated Users -->
+                            {% if request.path == '/' %}
+                            <li class='nav-item dropdown'>
+                                <a class='nav-link dropdown-toggle' href='#' id='loginDropdown' role='button' data-bs-toggle='dropdown'>Log In</a>
+                                <ul class='dropdown-menu dropdown-menu-end'>
+                                    <li><a class='dropdown-item' href="{% url 'accounts:student_login' %}">Student Login</a></li>
+                                    <li><a class='dropdown-item' href="{% url 'accounts:landlord_login' %}">Landlord Login</a></li>
+                                </ul>
+                            </li>
+                            {% endif %}
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </nav>
+        
+        <main class='container my-5 flex-fill'>
+            {% for message in messages %}
+            <div class='alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %} auto-hide alert-dismissible fade show' role='alert'>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+            {% block content %}{% endblock %}
+        </main>
+        
+        <footer class='site-footer mt-auto py-3 bg-white border-top'>
+            <div class='container text-center text-muted small'>&copy; 2026 TsvakaDen — Built for students. Designed for transparency.</div>
+        </footer>
+        
+        <script src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js'></script>
+        <script>
+            // Auto-hide alerts
+            window.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('.auto-hide').forEach(function(a) {
+                    setTimeout(function() { 
+                        a.classList.add('hide'); 
+                    }, 3000);
+                    setTimeout(function() { 
+                        if(a.parentNode) {
+                            a.parentNode.removeChild(a); 
+                        }
+                    }, 3800);
+                });
+                
+                // Update notification badge dynamically
+                updateNotificationBadge();
+                
+                // Auto-refresh notifications every 30 seconds
+                setInterval(updateNotificationBadge, 30000);
+            });
+            
+            function updateNotificationBadge() {
+                const badge = document.getElementById('notificationBadge');
+                if (badge) {
+                    const count = parseInt(badge.textContent);
+                    if (count > 0) {
+                        badge.style.display = 'flex';
+                        // Add pulse animation for new notifications
+                        badge.style.animation = 'pulse 2s infinite';
+                    } else {
+                        badge.style.display = 'none';
+                        badge.style.animation = 'none';
+                    }
+                }
+            }
+            
+            // Add click handler for notification dropdown items
+            document.addEventListener('click', function(e) {
+                const notificationLink = e.target.closest('.notification-item a');
+                if (notificationLink && notificationLink.getAttribute('href') === '#') {
+                    e.preventDefault();
+                }
+            });
+
+            // Optional: AJAX function for real-time updates (uncomment to use)
+            /*
+            function fetchNotificationCount() {
+                fetch('/properties/notifications/badge/')
+                    .then(response => response.json())
+                    .then(data => {
+                        const badge = document.getElementById('notificationBadge');
+                        if (badge) {
+                            badge.textContent = data.unread_count;
+                            if (data.unread_count > 0) {
+                                badge.style.display = 'flex';
+                                badge.style.animation = 'pulse 2s infinite';
+                            } else {
+                                badge.style.display = 'none';
+                                badge.style.animation = 'none';
+                            }
+                        }
+                    })
+                    .catch(error => console.log('Error fetching notification count:', error));
+            }
+            */
+        </script>
+    </body>
+</html>

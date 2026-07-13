@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm p-4">
+            <h3 class="mb-3">Add Room to {{ property.title }}</h3>
+
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} auto-hide">{{ message }}</div>
+            {% endfor %}
+
+            <form method="post" id="roomForm">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Room Name</label>
+                    <input name="name" class="form-control" placeholder="e.g., Room 101, Master Bedroom" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Price (USD)</label>
+                    <input name="price" type="number" step="0.01" class="form-control" placeholder="Monthly rent" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Capacity</label>
+                    <input name="capacity" type="number" min="1" class="form-control" placeholder="How many tenants can share this room?" required>
+                    <div class="form-text">Number of people this room can accommodate.</div>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="add_another" class="btn btn-success">
+                        Save and Add Another Room
+                    </button>
+                    <button type="submit" name="action" value="finish" class="btn btn-primary">
+                        Save and Finish
+                    </button>
+                    <a href="{% url 'properties:detail' property.id %}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+
+            <!-- Show existing rooms if any -->
+            {% if property.rooms.exists %}
+            <div class="mt-5">
+                <h5>Existing Rooms in {{ property.title }}</h5>
+                <div class="list-group">
+                    {% for room in property.rooms.all %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ room.name }}</strong> - ${{ room.price }}/month
+                                <br>
+                                <small>Capacity: {{ room.capacity }} person{{ room.capacity|pluralize }}</small>
+                                <span class="badge {% if room.is_available %}bg-success{% else %}bg-danger{% endif %} ms-2">
+                                    {% if room.is_available %}Available{% else %}Full{% endif %}
+                                </span>
+                            </div>
+                            <small class="text-muted">{{ room.tenants.count }}/{{ room.capacity }} occupied</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+// Clear form after successful submission when "Add Another" is clicked
+document.getElementById('roomForm').addEventListener('submit', function() {
+    // This will clear the form on the next page load if we're staying on the same page
+    setTimeout(() => {
+        if (window.location.search.indexOf('submitted=true') === -1) {
+            this.reset();
+        }
+    }, 100);
+});
+</script>
+{% endblock %}

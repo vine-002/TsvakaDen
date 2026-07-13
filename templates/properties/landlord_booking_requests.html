@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-4">
+    <h3 class="mb-4">Booking Requests</h3>
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Pending Requests ({{ pending_requests.count }})</h5>
+        </div>
+        <div class="card-body">
+            {% if pending_requests %}
+                {% for booking in pending_requests %}
+                <div class="border rounded p-3 mb-3">
+                    <h6 class="mb-1">{{ booking.student.user.get_full_name|default:booking.student.user.username }}</h6>
+                    <p class="mb-1 text-muted small">{{ booking.student.user.email }}</p>
+                    <p class="mb-1"><strong>Room:</strong> {{ booking.room.property.title }} — {{ booking.room.name }}</p>
+                    <p class="mb-1"><strong>Type:</strong> {{ booking.get_rental_type_display }}</p>
+                    <p class="mb-1"><strong>Move-in:</strong> {{ booking.move_in_date }}</p>
+                    {% if booking.move_out_date %}<p class="mb-1"><strong>Move-out:</strong> {{ booking.move_out_date }}</p>{% endif %}
+                    {% if booking.message %}<p class="mb-1"><strong>Message:</strong> {{ booking.message }}</p>{% endif %}
+                    <p class="text-muted small">Requested {{ booking.created_at|date:"M d, Y" }}</p>
+                    <form method="post" action="{% url 'properties:handle_booking_request' booking.id %}">
+                        {% csrf_token %}
+                        <input type="text" name="landlord_note" class="form-control form-control-sm mb-2" placeholder="Optional note to student">
+                        <button type="submit" name="action" value="approve" class="btn btn-success btn-sm me-2">✓ Approve</button>
+                        <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-sm" onclick="return confirm('Reject this request?')">✗ Reject</button>
+                    </form>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted mb-0">No pending requests at the moment.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% if handled_requests %}
+    <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">Previous Requests</h5>
+        </div>
+        <div class="card-body">
+            {% for booking in handled_requests %}
+            <div class="border rounded p-3 mb-3 d-flex justify-content-between">
+                <div>
+                    <h6 class="mb-1">{{ booking.student.user.get_full_name|default:booking.student.user.username }}</h6>
+                    <p class="mb-1"><strong>Room:</strong> {{ booking.room.property.title }} — {{ booking.room.name }}</p>
+                    <p class="mb-0 small text-muted">{{ booking.created_at|date:"M d, Y" }}</p>
+                </div>
+                <span class="badge align-self-start {% if booking.status == 'approved' %}bg-success{% elif booking.status == 'rejected' %}bg-danger{% else %}bg-secondary{% endif %}">
+                    {{ booking.get_status_display }}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

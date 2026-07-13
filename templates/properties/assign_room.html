@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Assign Student to {{ room.name }}</h4>
+                    <small class="text-muted">{{ room.property.title }}</small>
+                </div>
+                <div class="card-body">
+                    <!-- Rental Type Selection -->
+                    <div class="mb-4">
+                        <label class="form-label"><strong>Select Rental Type:</strong></label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="rental_type" id="short_term" value="short_term" checked>
+                            <label class="btn btn-outline-primary" for="short_term">
+                                <i class="bi bi-calendar-day"></i> Short Term (Daily)
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="rental_type" id="long_term" value="long_term" 
+                                   {% if not room.long_term_available %}disabled{% endif %}>
+                            <label class="btn btn-outline-success" for="long_term">
+                                <i class="bi bi-calendar-month"></i> Long Term (Monthly)
+                            </label>
+                        </div>
+                    </div>
+
+                    <form method="post" id="assignment-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="rental_type" id="rental_type_input" value="short_term">
+                        
+                        <!-- Student Selection -->
+                        <div class="mb-3">
+                            <label for="student_id" class="form-label">Select Student</label>
+                            <select class="form-select" id="student_id" name="student_id" required>
+                                <option value="">Choose a student...</option>
+                                {% for student in students %}
+                                <option value="{{ student.id }}">
+                                    {% if student.user.get_full_name %}
+                                        {{ student.user.get_full_name }} ({{ student.user.email }})
+                                    {% else %}
+                                        {{ student.user.username }} ({{ student.user.email }})
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Start Date (Common) -->
+                        <div class="mb-3">
+                            <label for="start_date" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" 
+                                   value="{{ today }}" min="{{ today }}" max="{{ max_date }}" required>
+                        </div>
+                        
+                        <!-- SHORT-TERM FIELDS -->
+                        <div id="short_term_fields">
+                            <div class="mb-3">
+                                <label for="rental_days" class="form-label">Rental Duration (Days)</label>
+                                <input type="number" class="form-control" id="rental_days" name="rental_days" 
+                                       value="{{ room.min_stay_days }}" min="{{ room.min_stay_days }}" max="{{ room.max_stay_days }}" required>
+                                <div class="form-text">Between {{ room.min_stay_days }} and {{ room.max_stay_days }} days</div>
+                            </div>
+                            
+                            <div class="alert alert-info">
+                                <strong>Short-term Rate:</strong> ${{ room.daily_price }} per day<br>
+                                <strong>Total:</strong> $<span id="short_term_total">0.00</span> for <span id="display_days">{{ room.min_stay_days }}</span> days
+                            </div>
+                        </div>
+                        
+                        <!-- LONG-TERM FIELDS -->
+                        <div id="long_term_fields" style="display: none;">
+                            <div class="mb-3">
+                                <label for="initial_months" class="form-label">Initial Period (Months)</label>
+                                <select class="form-select" id="initial_months" name="initial_months" required>
+                                    <option value="1">1 month</option>
+                                    <option value="3">3 months</option>
+                                    <option value="6">6 months</option>
+                                    <option value="12">12 months</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="rent_due_day" class="form-label">Rent Due Day</label>
+                                <select class="form-select" id="rent_due_day" name="rent_due_day" required>
+                                    {% for day in "123456789" %}
+                                    <option value="{{ day }}">
+                                        {% if day == "1" %}
+                                            {{ day }}st of month
+                                        {% else %}
+                                            {{ day }}th of month
+                                        {% endif %}
+                                    </option>
+                                    {% endfor %}
+                                    <option value="15">15th of month</option>
+                                    <option value="20">20th of month</option>
+                                    <option value="25">25th of month</option>
+                                    <option value="28">28th of month</option>
+                                </select>
+                            </div>
+                            
+                            <div class="alert alert-success">
+                                <strong>Long-term Rate:</strong> ${{ room.monthly_price }} per month<br>
+                                <strong>Total:</strong> $<span id="long_term_total">0.00</span> for <span id="display_months">1</span> month(s)
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary" id="submit-btn">
+                                <i class="bi bi-person-plus"></i> Assign Student - Short Term
+                            </button>
+                            <a href="{% url 'properties:detail' room.property.id %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dailyPrice = parseFloat("{{ room.daily_price }}");
+    const monthlyPrice = parseFloat("{{ room.monthly_price }}");
+    const minStayDays = parseInt("{{ room.min_stay_days }}");
+    const maxStayDays = parseInt("{{ room.max_stay_days }}");
+    
+    const rentalTypeRadios = document.querySelectorAll('input[name="rental_type"]');
+    const rentalTypeInput = document.getElementById('rental_type_input');
+    const shortTermFields = document.getElementById('short_term_fields');
+    const longTermFields = document.getElementById('long_term_fields');
+    const submitBtn = document.getElementById('submit-btn');
+    
+    // Rental type toggle
+    rentalTypeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.checked) {
+                rentalTypeInput.value = this.value;
+                
+                if (this.value === 'short_term') {
+                    shortTermFields.style.display = 'block';
+                    longTermFields.style.display = 'none';
+                    submitBtn.innerHTML = '<i class="bi bi-person-plus"></i> Assign Student - Short Term';
+                    calculateShortTermRent();
+                } else {
+                    shortTermFields.style.display = 'none';
+                    longTermFields.style.display = 'block';
+                    submitBtn.innerHTML = '<i class="bi bi-person-plus"></i> Assign Student - Long Term';
+                    calculateLongTermRent();
+                }
+            }
+        });
+    });
+    
+    // Short-term calculations
+    function calculateShortTermRent() {
+        const daysInput = document.getElementById('rental_days');
+        const days = parseInt(daysInput.value) || minStayDays;
+        const total = dailyPrice * days;
+        
+        document.getElementById('display_days').textContent = days;
+        document.getElementById('short_term_total').textContent = total.toFixed(2);
+    }
+    
+    // Long-term calculations
+    function calculateLongTermRent() {
+        const monthsInput = document.getElementById('initial_months');
+        const months = parseInt(monthsInput.value) || 1;
+        const total = monthlyPrice * months;
+        
+        document.getElementById('display_months').textContent = months;
+        document.getElementById('long_term_total').textContent = total.toFixed(2);
+    }
+    
+    // Event listeners for real-time calculations
+    document.getElementById('rental_days').addEventListener('input', calculateShortTermRent);
+    document.getElementById('initial_months').addEventListener('change', calculateLongTermRent);
+    
+    // Form validation
+    document.getElementById('assignment-form').addEventListener('submit', function(e) {
+        const rentalType = rentalTypeInput.value;
+        const studentId = document.getElementById('student_id').value;
+        
+        if (!studentId) {
+            e.preventDefault();
+            alert('Please select a student.');
+            return;
+        }
+        
+        if (rentalType === 'short_term') {
+            const days = parseInt(document.getElementById('rental_days').value);
+            if (days < minStayDays || days > maxStayDays) {
+                e.preventDefault();
+                alert('Please enter a duration between ' + minStayDays + ' and ' + maxStayDays + ' days.');
+                return;
+            }
+        }
+    });
+    
+    // Initial calculations
+    calculateShortTermRent();
+    calculateLongTermRent();
+});
+</script>
+
+<style>
+.btn-check:checked + .btn {
+    border-width: 2px;
+    font-weight: bold;
+}
+
+.alert {
+    border-left: 4px solid;
+}
+
+.alert-info {
+    border-left-color: #0dcaf0;
+}
+
+.alert-success {
+    border-left-color: #198754;
+}
+
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+</style>
+{% endblock %}

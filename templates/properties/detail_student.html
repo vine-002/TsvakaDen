@@ -1,0 +1,344 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+    <!-- Property Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h2>{{ property.title }}</h2>
+                    <p class="text-muted mb-0">{{ property.address }}</p>
+                    <p class="text-muted">{{ property.distance_to_uni }} km from campus</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-success fs-6">Available</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column - Property Details -->
+        <div class="col-md-8">
+            <!-- Property Images -->
+            <div class='card mb-4'>
+                {% if property.main_photo %}
+                <img src='{{ property.main_photo.url }}' class='card-img-top' style='height:400px;object-fit:cover;'>
+                {% endif %}
+            </div>
+
+            <!-- Property Description -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">About This Property</h5>
+                    <p class="card-text">{{ property.description }}</p>
+                    
+                    <h6>House Rules</h6>
+                    <p class="card-text">{{ property.house_rules|default:"No specific house rules" }}</p>
+                </div>
+            </div>
+
+            <!-- Available Rooms for Students -->
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Available Rooms</h5>
+                </div>
+                <div class="card-body">
+                    {% for room in property.rooms.all %}
+                        {% if room.is_available %}
+                        <div class="room-card border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ room.name }}</h6>
+                                    <p class="h5 text-primary mb-1">${{ room.price }}/month</p>
+                                    <small class="text-muted">
+                                        • Capacity: {{ room.capacity }} people<br>
+                                        • Currently: {{ room.tenants.count }}/{{ room.capacity }} occupied<br>
+                                        • {{ room.get_available_spots }} spots available<br>
+                                        • Min Stay: {{ room.min_stay_days }} days<br>
+                                        • Max Stay: {{ room.max_stay_days }} days
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-success me-2">Available</span>
+                                    {% if user.is_authenticated and user.profile.role == 'student' %}
+                                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#contactModal{{ room.id }}">
+                                        <i class="bi bi-envelope me-1"></i> Contact
+                                    </button>
+                                    {% elif not user.is_authenticated %}
+                                    <a href="{% url 'accounts:student_login' %}?next={{ request.path }}" class="btn btn-primary btn-sm">
+                                        <i class="bi bi-box-arrow-in-right me-1"></i> Login to Contact
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contact Modal for each room -->
+                        <div class="modal fade" id="contactModal{{ room.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Contact Landlord</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="alert alert-info">
+                                            <p class="mb-2"><strong>Room:</strong> {{ room.name }}</p>
+                                            <p class="mb-2"><strong>Price:</strong> ${{ room.price }}/month</p>
+                                            <p class="mb-0"><strong>Available Spots:</strong> {{ room.get_available_spots }}</p>
+                                        </div>
+                                        
+                                        <p><strong>Landlord:</strong> {{ property.landlord.user.get_full_name|default:property.landlord.user.username }}</p>
+                                        <p><strong>Email:</strong> {{ property.landlord.user.email }}</p>
+                                        {% if property.landlord.contact_number %}
+                                        <p><strong>Phone:</strong> {{ property.landlord.contact_number }}</p>
+                                        {% endif %}
+                                        <hr>
+                                        <p class="small text-muted">Contact the landlord directly to inquire about this room.</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        <a href="mailto:{{ property.landlord.user.email }}?subject=Inquiry about {{ room.name }} at {{ property.title }}" class="btn btn-primary">
+                                            <i class="bi bi-envelope me-1"></i> Send Email
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% empty %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-house-x text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-3">No rooms currently available</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Contact & Info -->
+        <div class="col-md-4">
+            <!-- Price & Watchlist Card -->
+            <div class="card mb-4 sticky-top" style="top: 20px;">
+                <div class="card-body text-center">
+                    <h4 class="text-primary mb-3">
+                        {% if property.rooms.all %}
+                            From ${{ property.rooms.first.price }}
+                        {% else %}
+                            ${{ property.price }}
+                        {% endif %}
+                    </h4>
+                    <p class="text-muted">per month</p>
+                    
+                    {% if user.is_authenticated and user.profile.role == 'student' %}
+                        <!-- Watchlist Button -->
+                        {% if property in user.profile.watchlist.all %}
+                            <a href="{% url 'properties:remove_from_watchlist' property.id %}" class="btn btn-warning w-100 mb-2">
+                                <i class="bi bi-bookmark-check-fill me-1"></i> Remove from Watchlist
+                            </a>
+                        {% else %}
+                            <a href="{% url 'properties:add_to_watchlist' property.id %}" class="btn btn-outline-primary w-100 mb-2">
+                                <i class="bi bi-bookmark me-1"></i> Add to Watchlist
+                            </a>
+                        {% endif %}
+                        
+                        <!-- Contact Landlord Button -->
+                        <button class="btn btn-primary w-100 mb-2" data-bs-toggle="modal" data-bs-target="#contactModal">
+                            <i class="bi bi-envelope me-1"></i> Contact Landlord
+                        </button>
+                        <!-- Message Landlord Button -->
+                        <button class="btn btn-outline-primary w-100 mb-2" data-bs-toggle="modal" data-bs-target="#messageModal">
+                            <i class="bi bi-chat-dots me-1"></i> Send Message
+                        </button>
+                    {% elif not user.is_authenticated %}
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'accounts:student_login' %}?next={{ request.path }}" class="btn btn-primary">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Login to Contact
+                            </a>
+                            <a href="{% url 'accounts:signup_student' %}" class="btn btn-outline-primary">
+                                <i class="bi bi-person-plus me-1"></i> Sign Up Free
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Property Stats -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6 class="card-title">Property Overview</h6>
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="fw-bold text-primary h5">{{ total_rooms }}</div>
+                            <small class="text-muted">Total Rooms</small>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="fw-bold text-success h5">{{ available_rooms }}</div>
+                            <small class="text-muted">Available Now</small>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="fw-bold text-info h5">{{ property.distance_to_uni }}</div>
+                            <small class="text-muted">km to Campus</small>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="fw-bold text-warning h5">
+                                {% with tenants=property.get_total_tenants %}
+                                    {{ tenants|default:"0" }}
+                                {% endwith %}
+                            </div>
+                            <small class="text-muted">Current Tenants</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Landlord Contact -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6 class="card-title mb-3">
+                        <i class="bi bi-person-badge me-2"></i>Landlord Information
+                    </h6>
+                    <div class="d-flex align-items-start mb-3">
+                        <div class="flex-shrink-0">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" 
+                                 style="width: 50px; height: 50px;">
+                                <i class="bi bi-person-fill" style="font-size: 1.5rem;"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <h6 class="mb-0">{{ property.landlord.user.get_full_name|default:property.landlord.user.username }}</h6>
+                            <small class="text-muted">Property Owner</small>
+                        </div>
+                    </div>
+                    
+                    <div class="small">
+                        <p class="mb-1">
+                            <i class="bi bi-envelope me-2"></i>
+                            {{ property.landlord.user.email }}
+                        </p>
+                        {% if property.landlord.contact_number %}
+                        <p class="mb-0">
+                            <i class="bi bi-telephone me-2"></i>
+                            {{ property.landlord.contact_number }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Contact Info -->
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <i class="bi bi-lightbulb me-2"></i>Contact Tips
+                    </h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle text-success me-2"></i>
+                            Email landlord for availability
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle text-success me-2"></i>
+                            Discuss move-in dates and terms
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle text-success me-2"></i>
+                            Ask about roommates and house rules
+                        </li>
+                        <li class="mb-0">
+                            <i class="bi bi-check-circle text-success me-2"></i>
+                            Schedule a viewing if possible
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- General Contact Modal -->
+<div class="modal fade" id="contactModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Contact Landlord</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Property:</strong> {{ property.title }}</p>
+                <p><strong>Address:</strong> {{ property.address }}</p>
+                <p><strong>Landlord:</strong> {{ property.landlord.user.get_full_name|default:property.landlord.user.username }}</p>
+                <p><strong>Email:</strong> {{ property.landlord.user.email }}</p>
+                {% if property.landlord.contact_number %}
+                <p><strong>Phone:</strong> {{ property.landlord.contact_number }}</p>
+                {% endif %}
+                <hr>
+                <p class="small text-muted">
+                    Contact the landlord directly to inquire about available rooms, pricing, and booking details.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="mailto:{{ property.landlord.user.email }}?subject=Inquiry about {{ property.title }}" class="btn btn-primary">
+                    <i class="bi bi-envelope me-1"></i> Send Email
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.room-card {
+    background-color: #f8f9fa;
+    border-left: 4px solid #28a745 !important;
+    transition: transform 0.2s ease;
+}
+
+.room-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.sticky-top {
+    z-index: 1020;
+}
+
+.bi {
+    vertical-align: -0.125em;
+}
+</style>
+
+<!-- Message Landlord Modal -->
+<div class="modal fade" id="messageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-chat-dots me-2"></i>Send Message to Landlord</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'properties:start_conversation' %}">
+                {% csrf_token %}
+                <input type="hidden" name="property_id" value="{{ property.id }}">
+                <input type="hidden" name="landlord_id" value="{{ property.landlord.id }}">
+                <div class="modal-body">
+                    <p class="text-muted small">Sending message to <strong>{{ property.landlord.user.get_full_name|default:property.landlord.user.username }}</strong> about <strong>{{ property.title }}</strong></p>
+                    <div class="mb-3">
+                        <label class="form-label">Subject (optional)</label>
+                        <input type="text" name="subject" class="form-control" placeholder="e.g. Inquiry about Room 1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Message</label>
+                        <textarea name="message" class="form-control" rows="4" placeholder="Type your message here..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

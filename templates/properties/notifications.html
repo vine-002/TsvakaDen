@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-10">
+            <!-- Header Section -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="mb-1">
+                        <i class="bi bi-bell me-2"></i>Notifications
+                    </h3>
+                    <p class="text-muted mb-0">
+                        {% if notifications %}
+                            {{ unread_count }} unread of {{ notifications.count }} total
+                        {% else %}
+                            No notifications yet
+                        {% endif %}
+                    </p>
+                </div>
+                {% if notifications and unread_count > 0 %}
+                <a href="{% url 'properties:mark_all_notifications_read' %}" 
+                   class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-check-all me-1"></i>Mark All Read
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Messages -->
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+
+            <!-- Notifications List -->
+            {% if notifications %}
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">Recent Activity</h6>
+                            <span class="badge bg-primary">{{ notifications.count }}</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            {% for notification in notifications %}
+                            <div class="list-group-item {% if not notification.is_read %}bg-light{% endif %} border-0 py-3">
+                                <div class="d-flex align-items-start">
+                                    <!-- Notification Icon -->
+                                    <div class="flex-shrink-0 me-3">
+                                        {% if notification.notification_type == 'assigned' %}
+                                            <div class="bg-success rounded-circle p-2">
+                                                <i class="bi bi-check-circle-fill text-white"></i>
+                                            </div>
+                                        {% elif notification.notification_type == 'unassigned' %}
+                                            <div class="bg-warning rounded-circle p-2">
+                                                <i class="bi bi-x-circle-fill text-white"></i>
+                                            </div>
+                                        {% elif notification.notification_type == 'room_available' %}
+                                            <div class="bg-info rounded-circle p-2">
+                                                <i class="bi bi-house-door-fill text-white"></i>
+                                            </div>
+                                        {% else %}
+                                            <div class="bg-secondary rounded-circle p-2">
+                                                <i class="bi bi-info-circle-fill text-white"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+
+                                    <!-- Notification Content -->
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <h6 class="mb-0">{{ notification.title }}</h6>
+                                            <div class="d-flex align-items-center">
+                                                {% if not notification.is_read %}
+                                                <span class="badge bg-primary me-2">New</span>
+                                                {% endif %}
+                                                <small class="text-muted">{{ notification.created_at|timesince }} ago</small>
+                                            </div>
+                                        </div>
+                                        
+                                        <p class="text-muted mb-2">{{ notification.message }}</p>
+                                        
+                                        <!-- Smart Actions based on Notification Type -->
+                                        <div class="d-flex gap-2 mt-2">
+                                            {% if notification.notification_type == 'room_available' and notification.property %}
+                                            <a href="{% url 'properties:detail' notification.property.id %}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-eye me-1"></i>View Property
+                                            </a>
+                                            {% endif %}
+                                            
+                                            {% if notification.notification_type == 'assigned' and notification.room %}
+                                            <a href="{% url 'properties:detail' notification.room.property.id %}" 
+                                               class="btn btn-sm btn-outline-success">
+                                                <i class="bi bi-house me-1"></i>View My Room
+                                            </a>
+                                            {% endif %}
+
+                                            {% if not notification.is_read %}
+                                            <a href="{% url 'properties:mark_notification_read' notification.id %}" 
+                                               class="btn btn-sm btn-outline-secondary"
+                                               title="Mark as read">
+                                                <i class="bi bi-check me-1"></i>Mark Read
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Separator (except for last item) -->
+                            {% if not forloop.last %}
+                            <hr class="my-0">
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State (when all are read) -->
+                {% if unread_count == 0 and notifications %}
+                <div class="text-center mt-4">
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        All caught up! You've read all your notifications.
+                    </div>
+                </div>
+                {% endif %}
+
+            {% else %}
+                <!-- Empty State (no notifications at all) -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="bi bi-bell text-muted" style="font-size: 4rem;"></i>
+                    </div>
+                    <h4 class="text-muted">No Notifications Yet</h4>
+                    <p class="text-muted mb-4">
+                        When you get assigned to rooms, unassigned, or when rooms become available in your watchlist, 
+                        you'll see notifications here.
+                    </p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{% url 'properties:list' %}" class="btn btn-primary">
+                            <i class="bi bi-house me-1"></i>Browse Properties
+                        </a>
+                        <a href="{% url 'properties:watchlist' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-bookmark me-1"></i>Manage Watchlist
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Quick Actions Footer -->
+            {% if notifications %}
+            <div class="mt-4 text-center">
+                <div class="btn-group">
+                    {% if unread_count > 0 %}
+                    <a href="{% url 'properties:mark_all_notifications_read' %}" 
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-check-all me-1"></i>Mark All as Read
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'properties:list' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-house me-1"></i>Browse Properties
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Smart JavaScript Enhancements -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add smooth interactions
+    const notificationItems = document.querySelectorAll('.list-group-item');
+    
+    notificationItems.forEach(item => {
+        // Add hover effect
+        item.addEventListener('mouseenter', function() {
+            this.style.transition = 'all 0.2s ease';
+            this.style.transform = 'translateX(5px)';
+        });
+        
+        item.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0)';
+        });
+
+        // Auto-mark as read when clicking on notification (optional)
+        item.addEventListener('click', function(e) {
+            if (!e.target.closest('a')) {
+                const markReadBtn = this.querySelector('a[title="Mark as read"]');
+                if (markReadBtn) {
+                    window.location.href = markReadBtn.href;
+                }
+            }
+        });
+    });
+
+    // Auto-hide success messages after 5 seconds
+    const successAlerts = document.querySelectorAll('.alert-success');
+    successAlerts.forEach(alert => {
+        setTimeout(() => {
+            if (alert.classList.contains('show')) {
+                alert.classList.remove('show');
+                setTimeout(() => alert.remove(), 300);
+            }
+        }, 5000);
+    });
+});
+</script>
+
+<style>
+.list-group-item {
+    transition: all 0.2s ease;
+    border-left: 4px solid transparent;
+}
+
+.list-group-item.bg-light {
+    border-left-color: #0d6efd;
+}
+
+.bg-success, .bg-warning, .bg-info, .bg-secondary {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .d-flex.justify-content-between.align-items-center.mb-4 {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .d-flex.gap-2.mt-2 {
+        flex-direction: column;
+        gap: 0.5rem !important;
+    }
+    
+    .btn-group {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .btn-group .btn {
+        border-radius: 0.375rem !important;
+        margin-bottom: 0.5rem;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-12">
+            
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3><i class="bi bi-chat-dots me-2"></i>Messages</h3>
+                    <p class="text-muted mb-0">All your conversations with landlords and students</p>
+                </div>
+                <a href="{% url 'properties:list' %}" class="btn btn-outline-primary">
+                    <i class="bi bi-search me-1"></i>Browse Properties
+                </a>
+            </div>
+
+            <!-- Conversations List -->
+            <div class="card">
+                <div class="card-body p-0">
+                    {% if conversations %}
+                    <div class="list-group list-group-flush">
+
+                        {% for conversation in conversations %}
+                        {% with other_user=conversation.other_user %}
+
+                        
+                        <a href="{% url 'properties:conversation_detail' conversation.id %}" 
+                           class="list-group-item list-group-item-action">
+                            
+                            <div class="row align-items-center">
+
+                                <!-- Avatar -->
+                                <div class="col-auto">
+                                    <div class="position-relative">
+                                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" 
+                                             style="width: 50px; height: 50px;">
+                                            <i class="bi bi-person-fill" style="font-size: 1.25rem;"></i>
+                                        </div>
+
+                                        {% if conversation.unread_count > 0 %}
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                            {{ conversation.unread_count }}
+                                            <span class="visually-hidden">unread messages</span>
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Content -->
+                                <div class="col">
+                                    <div class="d-flex justify-content-between align-items-start">
+
+                                        <div>
+                                            <!-- Username & Role -->
+                                            <h6 class="mb-1">
+                                                {{ other_user.user.get_full_name|default:other_user.user.username }}
+                                                <span class="badge bg-{% if other_user.role == 'landlord' %}primary{% else %}success{% endif %} ms-2">
+                                                    {{ other_user.get_role_display }}
+                                                </span>
+                                            </h6>
+
+                                            <!-- Property -->
+                                            {% if conversation.related_property %}
+                                            <p class="mb-0 text-muted small">
+                                                <i class="bi bi-house me-1"></i>
+                                                {{ conversation.related_property.title }}
+                                                {% if conversation.room %}
+                                                • {{ conversation.room.name }}
+                                                {% endif %}
+                                            </p>
+                                            {% endif %}
+
+                                            <!-- Last message -->
+                                            {% if conversation.last_message %}
+                                            <p class="mb-0 text-muted mt-1">
+                                                {% if conversation.last_message.sender == user.profile %}
+                                                    <strong>You:</strong>
+                                                {% endif %}
+                                                {{ conversation.last_message.content|truncatechars:100 }}
+                                            </p>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- Timestamp -->
+                                        <div class="text-end">
+                                            <small class="text-muted">
+                                                {{ conversation.updated_at|timesince }} ago
+                                            </small>
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                            </div>
+
+                        </a>
+
+                        {% endwith %}
+                        {% endfor %}
+                    </div>
+
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-chat-text text-muted" style="font-size: 3rem;"></i>
+                        <h4 class="text-muted mt-3">No messages yet</h4>
+                        <p class="text-muted">Start a conversation by contacting a landlord about a property.</p>
+                        <a href="{% url 'properties:list' %}" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i>Browse Properties
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>My Booking Requests</h3>
+        <a href="{% url 'properties:list' %}" class="btn btn-outline-primary btn-sm">Browse Properties</a>
+    </div>
+    {% if booking_requests %}
+        {% for booking in booking_requests %}
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center
+                {% if booking.status == 'approved' %}bg-success text-white
+                {% elif booking.status == 'rejected' %}bg-danger text-white
+                {% elif booking.status == 'cancelled' %}bg-secondary text-white
+                {% else %}bg-primary text-white{% endif %}">
+                <span><strong>{{ booking.room.property.title }}</strong> — {{ booking.room.name }}</span>
+                <span class="badge bg-white text-dark">{{ booking.get_status_display }}</span>
+            </div>
+            <div class="card-body">
+                <p class="mb-1"><strong>Address:</strong> {{ booking.room.property.address }}</p>
+                <p class="mb-1"><strong>Type:</strong> {{ booking.get_rental_type_display }}</p>
+                <p class="mb-1"><strong>Move-in Date:</strong> {{ booking.move_in_date }}</p>
+                {% if booking.move_out_date %}<p class="mb-1"><strong>Move-out Date:</strong> {{ booking.move_out_date }}</p>{% endif %}
+                {% if booking.message %}<p class="mb-1"><strong>Your Message:</strong> {{ booking.message }}</p>{% endif %}
+                {% if booking.landlord_note %}
+                <div class="alert alert-light mt-2 mb-0">
+                    <strong>Landlord's Note:</strong> {{ booking.landlord_note }}
+                </div>
+                {% endif %}
+                <p class="text-muted small mt-2 mb-0">Requested on {{ booking.created_at|date:"M d, Y" }}</p>
+            </div>
+            {% if booking.status == 'pending' %}
+            <div class="card-footer">
+                <form method="post" action="{% url 'properties:cancel_booking_request' booking.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Cancel this booking request?')">Cancel Request</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar-x fs-1 text-muted"></i>
+            <p class="mt-3 text-muted">You have no booking requests yet.</p>
+            <a href="{% url 'properties:list' %}" class="btn btn-primary">Browse Properties</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

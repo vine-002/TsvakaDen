@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class='row align-items-center'>
+    <div class='col-md-7'>
+        <h1 class='display-5 fw-bold'>Find student housing near your university</h1>
+        <p class='lead text-muted'>Transparent listings, real roommates, verified landlords.</p>
+        <div class='mt-4 d-flex gap-3'>
+            <a href="{% url 'accounts:signup_student' %}" class='btn btn-primary btn-lg'>
+                <i class='bi bi-mortarboard-fill me-2'>
+
+                </i> Student Signup</a><a href="{% url 'accounts:signup_landlord' %}" class='btn btn-outline-primary btn-lg'>
+                    <i class='bi bi-house-fill me-2'>
+
+                    </i> Landlord Signup</a>
+                </div>
+            </div>
+            <div class='col-md-5 d-none d-md-block'>
+                <img src='/static/img/property-1.jpg' class='img-fluid rounded' alt='hero'>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

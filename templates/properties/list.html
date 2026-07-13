@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>All Properties</h3>
+
+<form method="get" class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-6 col-md-2">
+                <label for="min_rent" class="form-label small text-muted mb-1">Min rent ($)</label>
+                <input type="number" step="1" min="0" name="min_rent" id="min_rent"
+                       class="form-control" placeholder="Any" value="{{ filters.min_rent }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="max_rent" class="form-label small text-muted mb-1">Max rent ($)</label>
+                <input type="number" step="1" min="0" name="max_rent" id="max_rent"
+                       class="form-control" placeholder="Any" value="{{ filters.max_rent }}">
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="max_distance" class="form-label small text-muted mb-1">Max distance from campus (km)</label>
+                <input type="number" step="0.1" min="0" name="max_distance" id="max_distance"
+                       class="form-control" placeholder="Any" value="{{ filters.max_distance }}">
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="capacity" class="form-label small text-muted mb-1">Room for</label>
+                <select name="capacity" id="capacity" class="form-select">
+                    <option value="" {% if not filters.capacity %}selected{% endif %}>Any</option>
+                    <option value="1" {% if filters.capacity == '1' %}selected{% endif %}>1 person</option>
+                    <option value="2" {% if filters.capacity == '2' %}selected{% endif %}>2 people</option>
+                    <option value="3" {% if filters.capacity == '3' %}selected{% endif %}>3 people</option>
+                    <option value="4" {% if filters.capacity == '4' %}selected{% endif %}>4+ people</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">Search</button>
+                {% if filters.min_rent or filters.max_rent or filters.max_distance or filters.capacity %}
+                <a href="{% url 'properties:list' %}" class="btn btn-outline-secondary">Clear</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class='row'>
+    {% for p in properties %}
+    <div class='col-md-4 mb-3'>
+        <div class='card h-100 shadow-sm'>
+            {% if p.main_photo %}
+            <img src='{{ p.main_photo.url }}' class='card-img-top' style='height:180px;object-fit:cover;'>
+            {% endif %}
+            <div class='card-body'>
+                <h5 class='card-title'>{{ p.title }}</h5>
+                <p class='text-muted small'>
+                    {{ p.address }} • {{ p.distance_to_uni }} km
+                </p>
+                <p class='fw-bold'>$ {{ p.price }}</p>
+                <p class='text-truncate'>{{ p.description }}</p>
+
+                <!-- Room info -->
+                <p class="small text-muted mb-1">
+                    Rooms: {{ p.rooms.count }}
+                </p>
+                {% if p.has_available_rooms %}
+                  <span class="badge bg-success">Rooms Available</span>
+                {% else %}
+                  <span class="badge bg-secondary">Fully Occupied</span>
+                {% endif %}
+            </div>
+            <div class='card-footer'>
+                <a href='{% url "properties:detail" p.pk %}' class='stretched-link'></a>
+                <small class='text-muted'>Posted {{ p.created_at|date:"M d, Y" }}</small>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        {% if filters.min_rent or filters.max_rent or filters.max_distance or filters.capacity %}
+        <p>No properties match your filters. Try widening your search.</p>
+        {% else %}
+        <p>No properties yet.</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

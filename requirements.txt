@@ -1,0 +1,6 @@
+Django>=4.2,<5.1
+Pillow
+gunicorn
+whitenoise
+dj-database-url
+psycopg2-binary

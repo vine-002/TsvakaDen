@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-fluid">
+    <!-- Property Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>{{ property.title }}</h2>
+                    <p class="text-muted mb-0">{{ property.address }}</p>
+                    <p class="text-muted">{{ property.distance_to_uni }} km from campus</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge {% if property.status == 'active' %}bg-success{% else %}bg-warning{% endif %} fs-6">
+                        {{ property.get_status_display }}
+                    </span>
+                    <div class="mt-2">
+                        <a href="{% url 'properties:add_room' property.id %}" class="btn btn-success">
+                            + Add Room
+                        </a>
+                        <a href="{% url 'dashboard:home' %}" class="btn btn-outline-secondary">
+                            Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column - Property Details -->
+        <div class="col-md-4">
+            <!-- Property Card -->
+            <div class='card mb-4'>
+                {% if property.main_photo %}
+                <img src='{{ property.main_photo.url }}' class='card-img-top' style='height:250px;object-fit:cover;'>
+                {% endif %}
+                <div class='card-body'>
+                    <h5 class="card-title">Property Details</h5>
+                    <p class='fw-bold h5 text-primary'>${{ property.price }}/month</p>
+                    <p class="card-text">{{ property.description }}</p>
+                    
+                    <h6>House Rules</h6>
+                    <p class="card-text">{{ property.house_rules|default:"No specific house rules" }}</p>
+                </div>
+            </div>
+
+            <!-- Property Statistics -->
+            <div class='card'>
+                <div class='card-body'>
+                    <h5 class="card-title">Property Statistics</h5>
+                    <div class="row text-center">
+                        <div class="col-6 mb-3">
+                            <div class="fw-bold fs-4 text-primary">{{ total_rooms }}</div>
+                            <small class="text-muted">Total Rooms</small>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="fw-bold fs-4 text-success">{{ available_rooms }}</div>
+                            <small class="text-muted">Available Rooms</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="fw-bold fs-4 text-info">{{ total_tenants }}</div>
+                            <small class="text-muted">Total Tenants</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="fw-bold fs-4 text-warning">{{ occupied_rooms }}</div>
+                            <small class="text-muted">Occupied Rooms</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Room Management -->
+        <div class="col-md-8">
+            <!-- Available Rooms -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Available Rooms</h5>
+                </div>
+                <div class="card-body">
+                    {% for room in property.rooms.all %}
+                        {% if room.is_available %}
+                        <div class="room-card border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ room.name }} - ${{ room.price }}/month</h6>
+                                    <small class="text-muted">
+                                        Capacity: {{ room.capacity }} • 
+                                        Currently: {{ room.tenants.count }}/{{ room.capacity }} • 
+                                        {{ room.get_available_spots }} spots available
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-success me-2">Available</span>
+                                    <a href="{% url 'properties:assign_room' room.id %}" 
+                                       class="btn btn-primary btn-sm">
+                                        Assign Tenant
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% empty %}
+                        <p class="text-muted mb-0">No available rooms</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Occupied Rooms -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Occupied Rooms & Tenants</h5>
+                </div>
+                <div class="card-body">
+                    {% for room in property.rooms.all %}
+                        {% if room.tenants.exists %}
+                        <div class="room-card border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0">{{ room.name }}</h6>
+                                <span class="badge {% if room.is_available %}bg-success{% else %}bg-warning{% endif %}">
+                                    {{ room.tenants.count }}/{{ room.capacity }} occupied
+                                </span>
+                            </div>
+                            
+                            <div class="tenants-list">
+                                {% for tenant in room.tenants.all %}
+                                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                                    <div>
+                                        <strong>{{ tenant.user.get_full_name|default:tenant.user.username }}</strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            {{ tenant.academic_level }} • {{ tenant.user.email }}
+                                        </small>
+                                    </div>
+                                    <a href="{% url 'properties:unassign_room' room.id tenant.id %}" 
+                                       class="btn btn-outline-danger btn-sm">
+                                        Remove
+                                    </a>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% empty %}
+                        <p class="text-muted mb-0">No tenants yet</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

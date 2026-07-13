@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class='d-flex justify-content-center py-4'>
+    <div style='max-width:520px;width:100%;'>
+        <div class='card shadow-sm p-4'>
+            <h3 class='text-center mb-3'>Student Sign Up</h3>
+            {% for m in messages %}
+                {% if 'error' in m.tags %}
+                    <div class='alert alert-danger auto-hide'>{{ m }}</div>
+                {% elif 'success' in m.tags %}
+                    <div class='alert alert-success auto-hide'>{{ m }}</div>
+                {% endif %}
+            {% endfor %}
+
+            <form method='post'>
+                {% csrf_token %}
+                <div class='mb-3'>
+                    <input name='username' class='form-control form-control-lg' placeholder='Username' required>
+                </div>
+                <div class='mb-3'>
+                    <input name='email' type='email' class='form-control form-control-lg' placeholder='Email address' required>
+                </div>
+                <div class='mb-3'>
+                    <input name='password' type='password' class='form-control form-control-lg' placeholder='Password' required>
+                </div>
+                <div class='mb-3'>
+                    <input name='password2' type='password' class='form-control form-control-lg' placeholder='Confirm password' required>
+                </div>
+
+                <!-- New fields -->
+               
+                <div class='mb-3'>
+                    <select name='academic_level' class='form-select form-select-lg' required>
+                        <option value="" disabled selected>Select academic level</option>
+                        <option value="undergraduate">Undergraduate</option>
+                        <option value="masters">Masters</option>
+                        <option value="phd">PhD</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <button class='btn btn-primary w-100 btn-lg'>Create account</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

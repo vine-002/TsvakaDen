@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">🔐 Landlord Verification</h5>
+                </div>
+                <div class="card-body">
+                    {% if profile.verification_status == 'pending' %}
+                    <div class="alert alert-warning">
+                        <strong>Documents Under Review</strong><br>
+                        Your documents have been submitted and are being reviewed. We'll notify you within 24–48 hours.
+                    </div>
+                    {% elif profile.verification_status == 'rejected' %}
+                    <div class="alert alert-danger">
+                        <strong>Verification Rejected</strong><br>
+                        {% if profile.verification_note %}Reason: {{ profile.verification_note }}{% else %}Your documents were not accepted. Please resubmit with clearer documents.{% endif %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-4">To list properties on TsvakaDen, we need to verify your identity. Please upload the following documents:</p>
+                    {% endif %}
+
+                    {% if profile.verification_status != 'pending' %}
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">📄 National ID</label>
+                            <div class="border rounded p-3 bg-light mb-2">
+                                <small class="text-muted">Upload a clear photo of your national ID card or passport. Your name must be clearly visible. (JPG, PNG or PDF, max 5MB)</small>
+                            </div>
+                            <input type="file" name="national_id" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
+                            {% if profile.national_id %}<small class="text-success mt-1 d-block">✓ Previously uploaded</small>{% endif %}
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">💧 Water Bill</label>
+                            <div class="border rounded p-3 bg-light mb-2">
+                                <small class="text-muted">Upload a recent water bill (within the last 3 months) showing your name and the property address. (JPG, PNG or PDF, max 5MB)</small>
+                            </div>
+                            <input type="file" name="water_bill" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
+                            {% if profile.water_bill %}<small class="text-success mt-1 d-block">✓ Previously uploaded</small>{% endif %}
+                        </div>
+                        <div class="alert alert-info small">
+                            🔒 Your documents are stored securely and only reviewed by TsvakaDen administrators.
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Submit for Verification</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container">
+    <h3>Notification System Debug</h3>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Students</h5>
+                </div>
+                <div class="card-body">
+                    <p>Total: {{ students.count }}</p>
+                    <ul>
+                        {% for student in students %}
+                        <li>{{ student.user.username }} (ID: {{ student.id }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Watchlists</h5>
+                </div>
+                <div class="card-body">
+                    <p>Total: {{ watchlists.count }}</p>
+                    <ul>
+                        {% for watchlist in watchlists %}
+                        <li>{{ watchlist.student.user.username }} → {{ watchlist.property.title }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Notifications</h5>
+                </div>
+                <div class="card-body">
+                    <p>Total: {{ notifications.count }}</p>
+                    <ul>
+                        {% for notification in notifications|slice:":5" %}
+                        <li>{{ notification.user.user.username }}: {{ notification.title }} ({{ notification.notification_type }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

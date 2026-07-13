@@ -1,0 +1,15 @@
+{
+  "appId": "com.tsvakaden.app",
+  "appName": "TsvakaDen",
+  "webDir": "www",
+  "server": {
+    "url": "https://REPLACE-WITH-YOUR-RENDER-DOMAIN.onrender.com",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "automatic"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
