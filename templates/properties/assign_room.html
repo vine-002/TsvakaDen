@@ -32,20 +32,15 @@
                         <input type="hidden" name="rental_type" id="rental_type_input" value="short_term">
                         
                         <!-- Student Selection -->
-                        <div class="mb-3">
-                            <label for="student_id" class="form-label">Select Student</label>
-                            <select class="form-select" id="student_id" name="student_id" required>
-                                <option value="">Choose a student...</option>
-                                {% for student in students %}
-                                <option value="{{ student.id }}">
-                                    {% if student.user.get_full_name %}
-                                        {{ student.user.get_full_name }} ({{ student.user.email }})
-                                    {% else %}
-                                        {{ student.user.username }} ({{ student.user.email }})
-                                    {% endif %}
-                                </option>
-                                {% endfor %}
-                            </select>
+                        <div class="mb-3 position-relative">
+                            <label for="student_search" class="form-label">Select Student</label>
+                            <input type="text" class="form-control" id="student_search"
+                                   placeholder="Type a name, username, or email to search..."
+                                   autocomplete="off">
+                            <input type="hidden" id="student_id" name="student_id" required>
+                            <div id="student_results" class="list-group position-absolute w-100 shadow-sm"
+                                 style="z-index: 1000; max-height: 260px; overflow-y: auto; display: none;"></div>
+                            <small class="text-muted" id="student_selected_hint"></small>
                         </div>
                         
                         <!-- Start Date (Common) -->
@@ -124,6 +119,77 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // --- Student search (type-ahead instead of a giant dropdown) ---
+    const searchInput = document.getElementById('student_search');
+    const resultsBox = document.getElementById('student_results');
+    const hiddenIdInput = document.getElementById('student_id');
+    const selectedHint = document.getElementById('student_selected_hint');
+    const searchUrl = "{% url 'properties:student_search' room.id %}";
+    let debounceTimer = null;
+
+    function clearSelection() {
+        hiddenIdInput.value = '';
+        selectedHint.textContent = '';
+    }
+
+    searchInput.addEventListener('input', function() {
+        clearSelection();
+        const query = this.value.trim();
+        clearTimeout(debounceTimer);
+
+        if (query.length < 2) {
+            resultsBox.style.display = 'none';
+            resultsBox.innerHTML = '';
+            return;
+        }
+
+        debounceTimer = setTimeout(() => {
+            fetch(`${searchUrl}?q=${encodeURIComponent(query)}`)
+                .then(res => res.json())
+                .then(data => {
+                    resultsBox.innerHTML = '';
+                    if (data.results.length === 0) {
+                        resultsBox.style.display = 'none';
+                        return;
+                    }
+                    data.results.forEach(student => {
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'list-group-item list-group-item-action';
+                        item.textContent = student.label;
+                        item.addEventListener('click', () => {
+                            hiddenIdInput.value = student.id;
+                            searchInput.value = student.label;
+                            selectedHint.textContent = 'Selected.';
+                            resultsBox.style.display = 'none';
+                            resultsBox.innerHTML = '';
+                        });
+                        resultsBox.appendChild(item);
+                    });
+                    resultsBox.style.display = 'block';
+                })
+                .catch(() => {
+                    resultsBox.style.display = 'none';
+                });
+        }, 250);
+    });
+
+    // Hide results when clicking elsewhere
+    document.addEventListener('click', function(e) {
+        if (!resultsBox.contains(e.target) && e.target !== searchInput) {
+            resultsBox.style.display = 'none';
+        }
+    });
+
+    // Don't let the form submit without an actual selection
+    document.getElementById('assignment-form').addEventListener('submit', function(e) {
+        if (!hiddenIdInput.value) {
+            e.preventDefault();
+            selectedHint.textContent = 'Please search and select a student from the list.';
+            selectedHint.classList.add('text-danger');
+        }
+    });
+
     const dailyPrice = parseFloat("{{ room.daily_price }}");
     const monthlyPrice = parseFloat("{{ room.monthly_price }}");
     const minStayDays = parseInt("{{ room.min_stay_days }}");
