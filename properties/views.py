@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.http import JsonResponse
+from django.db import models
 from django.core.mail import send_mail
 from django.conf import settings
 from decimal import Decimal, InvalidOperation
@@ -334,6 +335,44 @@ def schedule_rent_reminder(student, room):
 
 
 @login_required
+def student_search(request, room_id):
+    """Lightweight JSON search used by the assign-room autocomplete.
+
+    Only returns a handful of matches instead of shipping every student in
+    the system to the browser — this is what actually keeps the assign-room
+    page fast as the user base grows, regardless of how efficient the query
+    itself is.
+    """
+    # Confirm the requester actually owns this room, same check as assign_room.
+    get_object_or_404(Room, id=room_id, property__landlord__user=request.user)
+
+    query = request.GET.get('q', '').strip()
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    students = (
+        Profile.objects.filter(role='student')
+        .filter(
+            models.Q(user__username__icontains=query)
+            | models.Q(user__email__icontains=query)
+            | models.Q(user__first_name__icontains=query)
+            | models.Q(user__last_name__icontains=query)
+        )
+        .select_related('user')
+        .order_by('user__username')[:15]
+    )
+
+    results = [
+        {
+            'id': s.id,
+            'label': f"{s.user.get_full_name() or s.user.username} ({s.user.email})",
+        }
+        for s in students
+    ]
+    return JsonResponse({'results': results})
+
+
+@login_required
 def assign_room(request, room_id):
     room = get_object_or_404(Room, id=room_id, property__landlord__user=request.user)
 
@@ -362,13 +401,11 @@ def assign_room(request, room_id):
         else:
             return handle_long_term_assignment(request, room, student)
 
-    students = Profile.objects.filter(role='student')
     today = timezone.now().date()
     max_date = today + timedelta(days=365)
-    
+
     return render(request, 'properties/assign_room.html', {
         'room': room,
-        'students': students,
         'today': today.strftime('%Y-%m-%d'),
         'max_date': max_date.strftime('%Y-%m-%d'),
     })
@@ -653,9 +690,9 @@ def debug_notifications(request):
     from properties.models import Notification, Watchlist
     from accounts.models import Profile
 
-    students = Profile.objects.filter(role='student')
-    watchlists = Watchlist.objects.all()
-    notifications = Notification.objects.all()
+    students = Profile.objects.filter(role='student').select_related('user')
+    watchlists = Watchlist.objects.select_related('student__user', 'property')
+    notifications = Notification.objects.select_related('user__user').order_by('-created_at')[:100]
 
     context = {
         'students': students,
@@ -663,6 +700,3 @@ def debug_notifications(request):
         'notifications': notifications,
     }
     return render(request, 'properties/debug_notifications.html', context)
-
-
-    
