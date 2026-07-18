@@ -10,6 +10,7 @@ urlpatterns = [
     path('add/', views.add_property, name='add'),
     path('<int:pk>/', views.property_detail, name='detail'),
     path('<int:room_id>/assign/', views.assign_room, name='assign_room'),
+    path('<int:room_id>/assign/students/search/', views.student_search, name='student_search'),
     path('<int:property_id>/rooms/add/', views.add_room, name='add_room'),
     path('rooms/<int:room_id>/unassign/<int:student_id>/', views.unassign_room, name='unassign_room'),
 
